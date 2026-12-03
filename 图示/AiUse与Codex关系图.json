@@ -32,7 +32,7 @@
       "id": "rules",
       "type": "security",
       "label": "Codex 生效规则",
-      "sublabel": "用户级与项目级 AGENTS.md",
+      "sublabel": "用户级与项目级 AGENTS 规则文件",
       "pos": [
         40,
         222
@@ -61,7 +61,7 @@
       "id": "skill",
       "type": "backend",
       "label": "本机 archify 技能",
-      "sublabel": "SKILL.md 与出图脚本",
+      "sublabel": "技能说明文件与出图脚本",
       "pos": [
         40,
         395
@@ -88,7 +88,7 @@
     {
       "id": "index",
       "type": "database",
-      "label": "INDEX.md",
+      "label": "知识库索引",
       "sublabel": "总索引与分类索引",
       "pos": [
         890,
