@@ -6,7 +6,7 @@ scope: 全局
 origin: 自建入口；思维框架为第三方（tjboudreaux/cc-thinking-skills，MIT）
 used: 1（截至 2026-12-08，下限）
 based_on: 入口说明文件 2026-12-08 版，81 行；第三方框架固定在提交 7b8fece（2026-08-07）
-status: 草稿，待本人审
+status: 已审
 date: 2026-12-08
 ---
 
