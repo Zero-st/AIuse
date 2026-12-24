@@ -1,6 +1,6 @@
 ---
 name: regress-old-outputs-before-skill-upgrade
-description: "升级带本地补丁的第三方 skill：先备份可回滚，用新版把全部旧产物跑一遍分三类，再拿最难的一份做样品；一次大版本升级 53 份里 18 份变红（只升级过一次）"
+description: "先整包备份可回滚，用新版把全部旧产物跑一遍分三类，再拿最难的一份做样品；一次大版本升级 53 份里 18 份变红（只升级过一次）"
 type: 经验教训
 scene: [写文档, 自动化]
 status: 已验证
