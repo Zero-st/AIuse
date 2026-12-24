@@ -1,6 +1,6 @@
 ---
 name: headless-chrome-no-keyring-prompt
-description: "Linux 上密钥环没自动解锁时，脚本起 Chrome 一律加 --password-store=basic；改不了的工具用两行包装脚本"
+description: "脚本起 Chrome 老弹「解锁密钥环」时看：一律加 --password-store=basic，改不了的工具用两行包装脚本（Linux，登录时密钥环没自动解锁的环境）"
 type: 技巧
 scene: [自动化, 写文档]
 status: 已验证
@@ -26,9 +26,6 @@ date: 2026-11-23
 
 依据类型：真实运行（2026-11-13 先红后绿实测）。
 
-**什么时候用，什么时候不用**：
-
-- 用：Linux 上登录时密钥环没有自动解锁的环境里（比如远程 X 会话），用脚本起 Chrome。
-- 不用：原文没有记录。
+**什么时候用**：Linux 上登录时密钥环没有自动解锁的环境里（比如远程 X 会话），用脚本起 Chrome。
 
 **相关**：[多人共用机器上驱动浏览器自动化的坑](../50-经验教训/多人共用机器上驱动浏览器自动化的坑.md)，共用机器上起无头 Chrome 的其他坑和最小配方。

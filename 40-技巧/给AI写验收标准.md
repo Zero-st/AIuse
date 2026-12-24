@@ -1,6 +1,6 @@
 ---
 name: write-acceptance-criteria-for-ai
-description: "「角色、前提、操作、期望、核对位置」公式，五问自检，四个方向找条目；AI 起草后追问两句，交付要证据，按改动大小分档（未验证）"
+description: "AI 总说做完了其实没做完、验收标准写不好时看：五格公式、五问自检、四个方向找条目，起草后追问两句，按改动大小分档（未验证）"
 type: 技巧
 scene: [写代码, 写文档]
 status: 未验证
