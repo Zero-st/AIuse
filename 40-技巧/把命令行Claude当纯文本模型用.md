@@ -5,6 +5,7 @@ type: 技巧
 scene: [自动化, 写代码]
 status: 已验证
 reviewed: 2026-11-24
+recheck: 升级 Claude Code；先用一句最短的输入看这组参数还认不认
 date: 2026-11-23
 ---
 
