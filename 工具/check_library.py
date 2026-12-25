@@ -16,6 +16,7 @@ import argparse
 import re
 import sys
 import urllib.parse
+from datetime import date, timedelta
 from pathlib import Path
 
 sys.dont_write_bytecode = True
@@ -65,6 +66,7 @@ TEMPLATE_SECTIONS = ("## 怎么用", "## 为什么这么定", "## 模板正文",
 SUB_INDEX = "_索引.md"  # 协作规矩、技能卡的清单放在各自目录的这个文件里，和总索引一起算登记
 INDEX_MAX_BYTES = 18000  # 总索引每次查库都要整份读；超了就该审旧条目或再分层
 SHOW = 15  # 每项最多打印几条明细
+DUE_AHEAD_DAYS = 14  # 文件头 recheck 里的日期，提前几天开始提醒
 
 
 def scan_sensitive(text):
@@ -141,6 +143,25 @@ def split_outside_parens(s):
 
 def not_in_vocab(value, vocab):
     return [p for p in split_outside_parens(value) if not any(p.startswith(v) for v in vocab)]
+
+
+def due_entries(fronts, until):
+    """文件头 recheck 里写了日期的条目。fronts 是 {路径: read_front 的结果}。
+
+    返回两份清单：到 until 这天为止该复看的 [(日期, 路径, recheck 原文)]，日期写错的 [(路径, 写错的日期)]。
+    """
+    due, bad = [], []
+    for p, (data, _) in fronts.items():
+        text = str((data or {}).get("recheck") or "")
+        for s in re.findall(r"\d{4}-\d{1,2}-\d{1,2}", text):
+            try:
+                day = date.fromisoformat(s)
+            except ValueError:  # 13 月、少补零这类，报出来，不悄悄跳过
+                bad.append((p, s))
+                continue
+            if day <= until:
+                due.append((day, p, text))
+    return sorted(due), bad
 
 
 def main():
@@ -292,6 +313,13 @@ def main():
         for w in warns[:SHOW]:
             print("    提醒：" + w)
         failed += bool(errs)
+    due, bad = due_entries(fronts, date.today() + timedelta(days=DUE_AHEAD_DAYS))
+    if due or bad:  # 只提醒，不算不过
+        print("[提醒] 该复看的条目（recheck 的日期已到，或 %d 天内到）：%d 条" % (DUE_AHEAD_DAYS, len(due)))
+        for _, p, text in due:
+            print("    %s：%s" % (rel(p), text))
+        for p, s in bad:
+            print("    %s：recheck 里的日期 %s 不对，要写成 YYYY-MM-DD" % (rel(p), s))
     if failed:
         print("结果：%d 项不过。" % failed)
         print("提示：公开工具的脚本名去掉扩展名再写；库内文件之间用 Markdown 链接；"
