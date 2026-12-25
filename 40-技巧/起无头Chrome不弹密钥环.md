@@ -5,6 +5,7 @@ type: 技巧
 scene: [自动化, 写文档]
 status: 已验证
 reviewed: 2026-11-24
+recheck: 升级 Chrome；看不加参数还弹不弹密钥环
 date: 2026-11-23
 ---
 

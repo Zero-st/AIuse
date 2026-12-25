@@ -149,18 +149,18 @@ def due_entries(fronts, until):
     """文件头 recheck 里写了日期的条目。fronts 是 {路径: read_front 的结果}。
 
     返回两份清单：到 until 这天为止该复看的 [(日期, 路径, recheck 原文)]，日期写错的 [(路径, 写错的日期)]。
+    一条写了几个日期也只列一次，按最早的那个排。
     """
     due, bad = [], []
     for p, (data, _) in fronts.items():
-        text = str((data or {}).get("recheck") or "")
+        text, days = str((data or {}).get("recheck") or ""), []
         for s in re.findall(r"\d{4}-\d{1,2}-\d{1,2}", text):
             try:
-                day = date.fromisoformat(s)
+                days.append(date.fromisoformat(s))
             except ValueError:  # 13 月、少补零这类，报出来，不悄悄跳过
                 bad.append((p, s))
-                continue
-            if day <= until:
-                due.append((day, p, text))
+        if days and min(days) <= until:
+            due.append((min(days), p, text))
     return sorted(due), bad
 
 

@@ -5,6 +5,7 @@ type: 方法思路
 scene: [写代码, 排查问题]
 status: 已验证
 reviewed: 2026-11-27
+recheck: 升级 Codex；要接进产品时重跑产品侧预检，不沿用旧结论
 date: 2026-11-24
 ---
 

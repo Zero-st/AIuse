@@ -5,6 +5,7 @@ type: 技巧
 scene: [写代码, 排查问题]
 status: 已验证
 reviewed: 2026-11-24
+recheck: 升级 onnxruntime；断网重测三种关法
 date: 2026-11-23
 ---
 
