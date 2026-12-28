@@ -14,6 +14,7 @@
 要改一句话描述：只改条目文件头的 description，再跑 --write。
 """
 import argparse
+import os
 import re
 import sys
 from pathlib import Path
@@ -156,6 +157,28 @@ def rules_file_problems(root):
     return out
 
 
+def codex_problems(root, home=None):
+    """只检查当前 Codex 的查库路径，不要求用户规则逐字复制库内说明。"""
+    home = Path(home or os.environ.get("CODEX_HOME") or Path.home() / ".codex")
+    for name in ("AGENTS.override.md", "AGENTS.md"):
+        path = home / name
+        try:
+            body = path.read_text(encoding="utf-8-sig").strip()
+        except FileNotFoundError:
+            continue
+        except (OSError, UnicodeError):
+            return [f"Codex 无法读取 {name}"]
+        if not body:
+            continue
+        index = root.resolve() / "INDEX.md"
+        expected = os.path.normcase(index.as_posix())
+        actual = os.path.normcase(body.replace("\\", "/"))
+        if not index.is_file() or not re.search(re.escape(expected) + r"(?![\w./\\-])", actual, re.ASCII):
+            return [f"Codex 的 {name} 未指向当前库的 INDEX.md，请核对查库路径"]
+        return []
+    return ["Codex 用户级规则缺失或为空"]
+
+
 def check(root, only=None):
     """返回不合格的清单；空列表表示全部一致。只读。"""
     problems = []
@@ -251,11 +274,20 @@ def main():
     ap.add_argument("--only", nargs="+", metavar="目录", help="只处理这几个目录")
     ap.add_argument("--dry-run", action="store_true", help="只打印，不落盘")
     ap.add_argument("--quiet", action="store_true", help="不逐条打印，只打印合计")
+    ap.add_argument("--codex", action="store_true", help="只与 --check 同用，另查 Codex 用户规则的索引路径")
     ap.add_argument("--root", default=str(DEFAULT_ROOT), help="资料库目录")
     a = ap.parse_args()
     root = Path(a.root).resolve()
+    if a.codex and not a.check:
+        ap.error("--codex 只与 --check 同用")
     if a.check:
         problems = check(root, a.only)
+        if a.codex:
+            issues = codex_problems(root)
+            problems.extend(issues)
+            print("Codex 查库路径：" + ("异常" if issues else "匹配（未检查规则语义）"))
+        if RULES_DIR in picked(a.only) and not RULES_FILE.is_file():
+            print("提示：未找到 Claude 常驻规则文件，跳过该项。")
         for p in problems:
             print("不一致：" + p)
         print("检查 %s：%s" % ("、".join(picked(a.only)), "%d 处不一致" % len(problems) if problems else "全部一致"))

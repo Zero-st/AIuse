@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>评论筛选 · 任务导图</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+:root{--ink:#1a2841;--muted:#62718a;--accent:#5647cd;--line:#dfe3ed;--green:#097b61}
+body{margin:0;background:#f7f8fc;color:var(--ink);font:14px/1.55 "Segoe UI","Microsoft YaHei UI",sans-serif}
+main{margin:auto;max-width:880px;padding:20px clamp(12px,3.7vw,30px)}
+header,footer,.heading,.buttons,.status,.row,.tag{display:flex;align-items:center;gap:8px}
+header,footer,.heading{justify-content:space-between}
+h1,h2,p{margin:0}
+h1{display:flex;align-items:center;gap:8px;font-size:18px;letter-spacing:.03em}
+h1 svg{color:var(--accent)}
+.tag{font-size:11px;padding:2px 7px;border:1px solid var(--line);border-radius:6px;font-weight:500;color:var(--muted);letter-spacing:0}
+.status{font-size:12px;font-weight:600;color:var(--green)}
+.status:before,.active .label:before{content:'';display:inline-block;border-radius:50%;background:currentColor;width:7px;height:7px;box-shadow:0 0 0 4px #1aa98f16}
+.status.warn{color:#995509}
+#goal{color:var(--muted);margin:10px 0 16px}
+button{font:inherit;color:inherit;cursor:pointer;background:white;border:1px solid var(--line);border-radius:9px;padding:6px 11px;transition:box-shadow .18s,background .18s}
+button:hover{border-color:#9186e3;box-shadow:0 3px 10px #2d21770e}
+button:focus-visible{outline:3px solid #8a7df4;outline-offset:3px}
+#board{position:relative;isolation:isolate;overflow:hidden;border:1px solid var(--line);border-radius:19px;background:radial-gradient(#dfe3ef .85px,transparent 1px) center/15px 15px,#fdfdff}
+#lines{position:absolute;inset:0;z-index:-1;width:100%;height:100%;fill:none;stroke-width:2.1;stroke-linecap:round}
+#tree{display:grid;grid-template-columns: minmax(0,1fr) 32% minmax(0,1fr);gap:30px 0;padding:26px 3% 17px;align-items:center}
+#root{grid-area:1 / 2 / 3 / 3;justify-self:center;text-align:center;padding:13px 5px;border-radius:15px;background:linear-gradient(135deg,#6758df,#4838b6);box-shadow:0 4px 12px #4b3bbe30;color:white;min-width:78%;font-size:clamp(14px,2.8vw,18px);font-weight:650}
+#root small{display:block;font-weight:400;font-size:11px;opacity:.88;margin-top:2px}
+.node{justify-self:start;width:90%;max-width:200px;text-align:left;padding:10px clamp(8px,2.3vw,17px);border-radius:13px;box-shadow:0 2px 5px #1f366009;position:relative}
+.node:nth-child(n+3){justify-self:end}
+.node:nth-child(1){grid-area:1/1}.node:nth-child(2){grid-area:2/1}.node:nth-child(3){grid-area:1/3}.node:nth-child(4){grid-area:2/3}
+.node small[hidden]{display:none}
+.label{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12px;font-weight:550}
+.node strong{display:block;font-size:clamp(14px,2.6vw,17px);margin-top:3px}
+.node small{display:block;font-size:12px;color:#4e6078;margin:6px 0 2px;line-height:1.55}
+.node:after{content:'+';position:absolute;right:9px;top:7px;color:var(--muted);font-size:15px}
+.node[aria-expanded=true]:after{content:'−'}
+.done .label{color:var(--green)}
+.done .label:before{content:'✓';font-weight:bold}
+.active{border:2px solid #6553dd;box-shadow:0 0 0 4px #6350df11,0 3px 9px #5140d416}
+.active .label,.active strong{color:var(--accent)}
+.active .label:before{background:var(--accent);box-shadow:0 0 0 3px #6553dd14}
+.next .label{color:#2365a2}
+#pending{margin:2px auto 20px;width:fit-content;max-width:92%;background:#fff7e5;border:1px solid #f2d092;border-radius:12px;padding:10px 14px;display:flex;align-items:center;gap:9px;line-height:1.6;color:#784509;font-size:13px}
+#pending b{white-space:nowrap;color:#a45604}
+#focus{margin:14px 0;background:white;border:1px solid var(--line);border-radius:17px;padding:16px clamp(13px,3.3vw,24px);box-shadow:0 3px 10px #283a6305}
+h2{font-size:17px;display:flex;align-items:center;gap:10px}
+h2 span{font-size:12px;color:var(--accent);padding-right:10px;border-right:1px solid #d2cffa}
+#step{font:600 13px "Segoe UI",sans-serif;color:var(--accent)}
+#meter{margin:12px 0 16px;display:flex;gap:5px}
+#meter i{height:4px;flex:1;background:#e7eaf2;border-radius:5px}
+#meter .past{background:#88c9bb}#meter .now{background:#6859d8}
+.row{align-items:baseline;gap:14px;margin:9px 0;line-height:1.65}
+.row b{font-size:13px;white-space:nowrap;color:var(--muted);font-weight:500}
+#next{padding-top:12px;margin:14px 0 0;border-top:1px solid #e8ebf1;font-weight:600}
+#next b{color:var(--accent)}
+#next span:after{content:'  →';color:var(--accent)}
+footer{color:var(--muted);font-size:12px;flex-wrap:wrap}
+.buttons button{font-size:12px}
+#play{color:var(--accent);border-color:#d6d2f3}
+#hint{margin:10px 0 0;color:var(--muted);font-size:12px}
+@media(max-width:440px){
+main{padding:13px 10px}#tree{padding:21px 2% 15px;gap:26px 0}
+.node{width:95%;padding:9px 6px}.node:after{right:5px}
+#pending{padding:8px 10px;font-size:12px}.label{font-size:11px;gap:4px}
+#root{min-width:79%;padding:10px 3px}.row{font-size:13px;gap:10px}.buttons{gap:4px}
+.buttons button{padding:5px 7px}h1{font-size:16px}
+}
+@media(prefers-reduced-motion:no-preference){
+.changed{animation:appear .4s ease-out}
+@keyframes appear{from{transform:translateY(4px);opacity:.45}}
+}
+</style>
+<main>
+<header><h1><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="9" width="7" height="6" rx="2"/><rect x="15" y="2" width="7" height="6" rx="2"/><rect x="15" y="16" width="7" height="6" rx="2"/><path d="M9 12h1q2 0 2-2V7q0-2 2-2h1M9 12h1q2 0 2 2v3q0 2 2 2h1"/></svg>任务导图<span class="tag">模拟数据</span></h1><div class="status" role="status" id="status">读取中</div></header>
+<p id="goal"></p>
+<section id="board" aria-label="评论筛选思维导图">
+<svg id="lines" aria-hidden="true"></svg>
+<div id="tree"></div>
+<div id="pending"><b>待你定</b><span></span></div>
+</section>
+<section id="focus" aria-live="polite">
+<div class="heading"><h2><span>当前执行</span><b id="now"></b></h2><div id="step"></div></div>
+<div id="meter"></div><div id="detail"></div>
+<div id="next" class="row"><b>下一步</b><span></span></div>
+</section>
+<footer><span id="time"></span><div class="buttons"><button id="expand">展开全部</button><button id="play">↻ 回放更新</button></div></footer>
+<p id="hint"></p>
+</main>
+<script type="application/json" id="previous">{"root":{"id":"topic-ab2583c8-2a66-4372-af74-59746f0c0b93","title":"评论筛选","children":[{"id":"topic-8d40ac7a-6eee-4616-aab2-eb54abc1f5ac","title":"目标","children":[{"id":"topic-cbb28821-fa15-474b-ba45-662ca49c36fc","title":"找出被漏掉的有效评论，定位原因","children":[]}]},{"id":"topic-b4fec349-b492-45b2-89a3-2eed0c839485","title":"已完成｜整理样本","children":[{"id":"topic-8f032c14-ab66-469b-b5ee-7162ee6275ed","title":"按帖子归组，保留原文和评论编号。","children":[]},{"id":"topic-1953c6d9-af8d-4be6-b25c-7745fc5e5c52","title":"模拟样本共 12 条，人工判定 6 条有效。","children":[]}]},{"id":"topic-41b121f3-8306-449b-a89d-c7fdd0ab863d","title":"进行中｜查漏选","children":[{"id":"topic-684f83cc-7817-439f-a1c9-7b17a23f368a","title":"人工标注与入选名单逐条比对。","children":[]},{"id":"topic-de223ebc-106e-477b-8490-b31ac3e8dfcb","title":"用评论编号求差集，排除重复项。","children":[]},{"id":"topic-5c496792-ada9-4cb4-8ddf-3cb595fc0556","title":"核对 6 条有效评论能否逐一对应。","children":[]}]},{"id":"topic-ea820b26-49fa-4200-b22f-b578e54b9421","title":"下一步｜核对限额","children":[{"id":"topic-172dfc8d-c79f-4bb5-85e7-7677727f22b8","title":"判断有效评论是否被每帖名额挡住。","children":[]},{"id":"topic-d5db54a1-072e-4079-9fbf-369528b0ecd8","title":"固定筛选规则，只把每帖上限从 2 条调到 3 条。","children":[]},{"id":"topic-d4974b30-22ee-482c-a69e-4b1c4cf1c845","title":"比对新增名单，看能找回几条漏选。","children":[]}]},{"id":"topic-10f027e9-b792-45cd-a31e-62d3c8248fa0","title":"待执行｜复核结果","children":[{"id":"topic-e56e3790-393a-49f4-a8c8-59e12ad36eb1","title":"统计找回的有效评论和新增复核量。","children":[]},{"id":"topic-ca215a20-3254-48ac-b5f4-9d5d8a68fada","title":"核查两版名单差异，记录误选和漏选。","children":[]}]},{"id":"topic-89ab4c29-09bf-446a-9675-7a69cc73d5c1","title":"待你定","children":[{"id":"topic-00c2499b-6006-465d-ac39-fa6021190f2d","title":"如果能少漏选，愿意多看几条评论？","children":[]}]}]},"time":1798348023492}</script>
+<script type="application/json" id="snapshot">{"root":{"id":"topic-ab2583c8-2a66-4372-af74-59746f0c0b93","title":"评论筛选","children":[{"id":"topic-8d40ac7a-6eee-4616-aab2-eb54abc1f5ac","title":"目标","children":[{"id":"topic-cbb28821-fa15-474b-ba45-662ca49c36fc","title":"找出被漏掉的有效评论，定位原因","children":[]}]},{"id":"topic-b4fec349-b492-45b2-89a3-2eed0c839485","title":"已完成｜整理样本","children":[{"id":"topic-8f032c14-ab66-469b-b5ee-7162ee6275ed","title":"按帖子归组，保留原文和评论编号。","children":[]},{"id":"topic-1953c6d9-af8d-4be6-b25c-7745fc5e5c52","title":"模拟样本共 12 条，人工判定 6 条有效。","children":[]}]},{"id":"topic-41b121f3-8306-449b-a89d-c7fdd0ab863d","title":"已完成｜查漏选","children":[{"id":"topic-684f83cc-7817-439f-a1c9-7b17a23f368a","title":"人工标注与入选名单逐条比对。","children":[]},{"id":"topic-de223ebc-106e-477b-8490-b31ac3e8dfcb","title":"用评论编号求差集，排除重复项。","children":[]},{"id":"topic-5c496792-ada9-4cb4-8ddf-3cb595fc0556","title":"核对 6 条有效评论能否逐一对应。","children":[]}]},{"id":"topic-ea820b26-49fa-4200-b22f-b578e54b9421","title":"进行中｜核对限额","children":[{"id":"topic-172dfc8d-c79f-4bb5-85e7-7677727f22b8","title":"判断有效评论是否被每帖名额挡住。","children":[]},{"id":"topic-d5db54a1-072e-4079-9fbf-369528b0ecd8","title":"固定筛选规则，只把每帖上限从 2 条调到 3 条。","children":[]},{"id":"topic-d4974b30-22ee-482c-a69e-4b1c4cf1c845","title":"比对新增名单，看能找回几条漏选。","children":[]}]},{"id":"topic-10f027e9-b792-45cd-a31e-62d3c8248fa0","title":"下一步｜复核结果","children":[{"id":"topic-e56e3790-393a-49f4-a8c8-59e12ad36eb1","title":"统计找回的有效评论和新增复核量。","children":[]},{"id":"topic-ca215a20-3254-48ac-b5f4-9d5d8a68fada","title":"核查两版名单差异，记录误选和漏选。","children":[]}]},{"id":"topic-89ab4c29-09bf-446a-9675-7a69cc73d5c1","title":"待你定","children":[{"id":"topic-00c2499b-6006-465d-ac39-fa6021190f2d","title":"如果能少漏选，愿意多看几条评论？","children":[]}]}]},"time":1798348204518}</script>
+<script>
+const $ = s => document.querySelector(s);
+const all = s => [...document.querySelectorAll(s)];
+const live = location.protocol === 'http:';
+const previous = JSON.parse($('#previous').textContent);
+let current = JSON.parse($('#snapshot').textContent);
+let playing = false, timer, connected = false;
+const expanded = new Set();
+function element(tag, text, cls) {
+  const el = document.createElement(tag);
+  el.textContent = text;
+  if (cls) el.className = cls;
+  return el;
+}
+function lines(){
+  const box = $('#lines').getBoundingClientRect();
+  const rect = el => {
+    const r = el.getBoundingClientRect();
+    return {x:r.left-box.left+r.width/2, y:r.top-box.top+r.height/2};
+  };
+  const root=rect($('#root'));
+  $('#lines').replaceChildren();
+  for (const dest of all('.node,#pending')){
+    const {x,y}=rect(dest);
+    const mid=(root.x+x)/2;
+    const p=document.createElementNS('http://www.w3.org/2000/svg','path');
+    p.setAttribute('d','M'+root.x+','+root.y+' C'+mid+','+root.y+' '+mid+','+y+' '+x+','+y);
+    p.setAttribute('stroke',dest.id==='pending'?'#e2b867':dest.classList.contains('done')?'#75bbaa':dest.classList.contains('active')?'#7461dc':'#aac0dc');
+    $('#lines').append(p);
+  }
+}
+function expand(){
+  for (const node of all('.node')){
+    const open=expanded.has(node.dataset.key);
+    node.setAttribute('aria-expanded',open);
+    node.querySelector('small').hidden=!open;
+  }
+  $('#expand').textContent=all('.node').every(n=>expanded.has(n.dataset.key))?'收起全部':'展开全部';
+  lines();
+}
+$('#expand').onclick=()=>{
+  const open=$('#expand').textContent==='展开全部';
+  for (const n of all('.node')) open?expanded.add(n.dataset.key):expanded.delete(n.dataset.key);
+  expand();
+};
+function indicator(){
+  $('#status').textContent=playing?'回放中':!live?'离线快照':connected?'自动同步中':'等待连接';
+  $('#status').classList.toggle('warn',playing||!connected);
+  $('#hint').textContent=playing?'正在回放「查漏选」，4 秒后返回最新状态。':!live?
+    '离线预览 · 可展开节点或回放上一次变化。':connected?
+    '点击分支查看细节 · 源图保存后自动更新。':'暂时无法读取源图，保留上次内容，正在重试。';
+}
+function render(data){
+  const nodes=data.root.children;
+  const steps=nodes.filter(n=>n.title.includes('｜')).map(n=>{
+    const [state,name]=n.title.split('｜');
+    return {...n,state,name};
+  });
+  const active=steps.findIndex(s=>s.state==='进行中');
+  const now=steps[active];
+  const next=steps.find(s=>s.state==='下一步');
+  const notes=n=>n.children.map(t=>t.title).join(' ');
+  const pending=nodes.find(n=>n.title==='待你定');
+  const goal=nodes.find(n=>n.title==='目标');
+  if(!goal||!pending||!now||!next||steps.length!==4) throw Error('请检查示例的分支结构');
+  $('#goal').textContent=notes(goal);
+  $('#pending span').textContent=notes(pending);
+  const tree=$('#tree');
+  const focusKey=document.activeElement?.dataset?.key;
+  tree.replaceChildren();
+  $('#meter').replaceChildren();
+  for(const s of steps){
+    const cls={'已完成':'done','进行中':'active','下一步':'next'}[s.state]||'later';
+    const node=element('button','','node '+cls);
+    node.dataset.key=s.id;
+    node.append(element('span',s.state,'label'),element('strong',s.name),element('small',notes(s)));
+    node.onclick=()=>{
+      expanded.has(s.id)?expanded.delete(s.id):expanded.add(s.id);
+      expand();
+    };
+    tree.append(node);
+    if(focusKey===s.id)node.focus({preventScroll:true});
+    $('#meter').append(element('i','',cls==='done'?'past':cls==='active'?'now':''));
+  }
+  const root=element('div',data.root.title);
+  root.id='root';
+  root.append(element('small',steps.filter(s=>s.state==='已完成').length+' 项已完成'));
+  tree.append(root);
+  $('#now').textContent=now.name;
+  $('#step').textContent='第 '+(active+1)+' / '+steps.length+' 步';
+  $('#next span').textContent=next.name;
+  $('#detail').replaceChildren();
+  now.children.forEach((item,i)=>{
+    const row=element('div','','row');
+    row.append(element('b',['目的','做法','验证'][i]||'补充'),element('span',item.title));
+    $('#detail').append(row);
+  });
+  $('#time').textContent=playing?'上一步 · 模拟回放':'源图更新 '+new Date(data.time).toTimeString().slice(0,8);
+  expand();
+  $('#detail').classList.remove('changed');
+  requestAnimationFrame(()=>$('#detail').classList.add('changed'));
+  indicator();
+}
+function resume(){
+  clearTimeout(timer);
+  playing=false;
+  $('#play').textContent='↻ 回放更新';
+  render(current);
+}
+$('#play').onclick=()=>{
+  if(playing){resume();return}
+  playing=true;
+  $('#play').textContent='返回最新';
+  render(previous);
+  timer=setTimeout(resume,4000);
+};
+async function sync(){
+  try{
+    const res=await fetch('/map',{cache:'no-store',signal:AbortSignal.timeout(3000)});
+    if(!res.ok)throw Error('源图读取中');
+    const data=await res.json();
+    connected=true;
+    if(data.time!==current.time){
+      if(!playing)render(data);
+      current=data;
+    }
+  }catch{connected=false}
+  indicator();
+  setTimeout(sync,1200);
+}
+render(current);
+new ResizeObserver(lines).observe($('#board'));
+if(live)sync();
+</script></html>
