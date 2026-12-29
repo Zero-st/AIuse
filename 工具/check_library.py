@@ -6,7 +6,7 @@
     python check_library.py            检查脚本所在的库
     python check_library.py --root X   检查另一个目录（自测用）
 
-项目名这类只有本机才有的名字，写在库根目录 .claude/本机名字.txt 里，一行一个，不进版本库。
+项目名这类只有本机才有的名字，写在库根目录 .claude/本机名字.txt 或 .codex/本机名字.txt，一行一个，不进版本库。
 没有这份清单也能跑，会提醒项目名没查。
 
 全部通过退出码 0；有任何一项不过退出码 1。
@@ -14,6 +14,7 @@
 """
 import argparse
 import re
+import subprocess
 import sys
 import urllib.parse
 from datetime import date, timedelta
@@ -22,19 +23,20 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from sync_index import check as index_sync_check, parse_front, yaml  # noqa: E402  索引行和文件头描述是否一致
+from sync_index import check as index_sync_check, codex_problems, parse_front, yaml  # noqa: E402
 
 DEFAULT_ROOT = HERE.parent
 
-LOCAL_NAMES_FILE = ".claude/本机名字.txt"
+LOCAL_NAMES_FILES = (".claude/本机名字.txt", ".codex/本机名字.txt")
 TOOL_DIR = "工具"  # 这里放代码：文件名和路径样式是代码的一部分，不查；真实的用户目录和本机名字照查
+SAMPLE_DIR = ("图示", "侧栏导图样品")  # 演示样品：代码和预览页按代码产物同口径，不查带扩展名文件名；真实路径和本机名字照查
 LOCAL_REF = (
     r"/home/|~/|\.claude/|(?:^|[^A-Za-z])prd/|evals/"
     r"|[A-Za-z0-9_-]+\.(?:md|sh|py|json|txt|js|env)(?![A-Za-z])"
     r"|记忆 [a-z]|计划 [_a-z]|\[\[")
 REAL_PATH = r"/(?:home|Users)/\w[^\s\"']*|[A-Za-z]:\\{1,2}Users\\{1,2}\w[^\s\"']*"
 ALLOW_TOKENS = {"Node.js", "node.js", "Next.js", "Vue.js", "D3.js"}  # 公开产品名，不是文件名
-BINARY_SUFFIXES = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico", ".pdf", ".webm", ".mp4"}  # 不按文本查本机引用
+BINARY_SUFFIXES = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico", ".pdf", ".webm", ".mp4", ".xmind"}
 MD_LINK = re.compile(r"\[[^\]]*\]\([^)]*\)")
 PUBLIC_DOMAINS = (
     "github.com", "github.io", "githubusercontent.com", "claude.ai", "claude.com",
@@ -43,7 +45,7 @@ PUBLIC_DOMAINS = (
     "youtube.com", "obsidian.md",
     "microsoft.com", "mozilla.org", "chromium.org", "npmjs.org", "nodejs.org", "apache.org",
     "kubernetes.io", "docker.com", "gitlab.com", "stackoverflow.com", "wikipedia.org",
-    "readthedocs.io", "example.com",
+    "readthedocs.io", "example.com", "w3.org",
 )
 SENSITIVE = [
     ("密码类字样", re.compile(r"密码|口令|password|passwd", re.I)),
@@ -86,12 +88,31 @@ def scan_sensitive(text):
 
 
 def load_local_names(root):
-    """这台机器才有的名字（项目名、用户名）。没有清单返回 None。"""
-    path = root / LOCAL_NAMES_FILE
-    if not path.is_file():
-        return None
-    lines = (l.strip() for l in path.read_text(encoding="utf-8").splitlines())
-    return [l for l in lines if l and not l.startswith("#")]
+    """合并本机清单，避免因切换工具丢掉已有检查。"""
+    names = set()
+    for name in LOCAL_NAMES_FILES:
+        path = root / name
+        if path.is_file():
+            for line in path.read_text(encoding="utf-8-sig").splitlines():
+                line = line.strip()
+                if line and not line.startswith("#"):
+                    names.add(line)
+    return sorted(names)
+
+
+def local_artifacts(root):
+    """只排除已被 Git 忽略的本机指引和已知临时产物。强制入库后仍检查。"""
+    if not (root / ".git").exists():
+        return set()
+    try:
+        raw = subprocess.check_output(
+            ["git", "ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--",
+             "AGENTS.md", "CLAUDE.md", "图示/**/.backup/", ":(glob)图示/.archify-delivery-*/specification.snapshot.json"],
+            cwd=root, stderr=subprocess.PIPE)
+    except (OSError, subprocess.CalledProcessError):
+        print("提醒：无法确认 Git 忽略状态，本次保留本机文件参与检查。")
+        return set()
+    return {root / item for item in raw.decode("utf-8").split("\0") if item}
 
 
 def strip_code(text):
@@ -167,7 +188,9 @@ def due_entries(fronts, until):
 def main():
     ap = argparse.ArgumentParser(description="检查 AiUse 资料库")
     ap.add_argument("--root", default=str(DEFAULT_ROOT), help="要检查的资料库目录")
-    root = Path(ap.parse_args().root).resolve()
+    ap.add_argument("--codex", action="store_true", help="核对 Codex 用户规则的查库路径")
+    args = ap.parse_args()
+    root = Path(args.root).resolve()
     if not ((root / "README.md").is_file() and (root / "INDEX.md").is_file()):
         print("错误：%s 不像 AiUse 资料库（缺入口说明或索引）" % root)
         sys.exit(1)
@@ -176,9 +199,13 @@ def main():
         return str(p.relative_to(root))
 
     # 顶层以点开头的（版本库目录、agent 的计划目录、忽略清单）不属于库内容，不查
+    local = local_artifacts(root)
+    if local:
+        print(f"跳过 Git 已忽略的本机指引和临时产物，共 {len(local)} 个文件。")
     files = sorted(p for p in root.rglob("*")
-                   if p.is_file() and not p.relative_to(root).parts[0].startswith("."))
-    texts = {p: p.read_text(encoding="utf-8", errors="replace") for p in files}
+                   if p.is_file() and not p.relative_to(root).parts[0].startswith(".") and p not in local)
+    texts = {p: p.read_text(encoding="utf-8", errors="replace") for p in files
+             if p.suffix.lower() not in BINARY_SUFFIXES}
     md = [p for p in files if p.suffix == ".md"]
     content = [p for p in md
                if re.match(r"\d\d-", p.relative_to(root).parts[0]) and not p.name.startswith("_")]
@@ -197,14 +224,15 @@ def main():
 
     names = load_local_names(root)
     by_name = "".join("|" + re.escape(n) for n in names or [])
-    doc_ref, tool_ref = re.compile(LOCAL_REF + by_name), re.compile(REAL_PATH + by_name)
+    doc_ref, tool_ref = re.compile(REAL_PATH + "|" + LOCAL_REF + by_name), re.compile(REAL_PATH + by_name)
 
     def in_tools(p):
-        return p.relative_to(root).parts[0] == TOOL_DIR
+        parts = p.relative_to(root).parts
+        return parts[0] == TOOL_DIR or tuple(parts[:2]) == SAMPLE_DIR
 
     errs, warns = [], []
     if not names:
-        warns.append("没有 %s，或者里面是空的：项目名这一类没查" % LOCAL_NAMES_FILE)
+        warns.append("本机名字清单缺失或为空，项目名未查。可选清单：" + "、".join(LOCAL_NAMES_FILES))
     for p in files:
         if is_binary(p):
             continue
@@ -260,6 +288,8 @@ def main():
     except SystemExit as e:  # 同步脚本遇到结构问题会直接中止，这里转成一条错误
         errs = [str(e)]
     results.append(("索引行和文件头描述一致（只管同步脚本已接管的目录）", errs, []))
+    if args.codex:
+        results.append(("Codex 查库路径（不检查规则语义）", codex_problems(root), []))
 
     errs = ["%s：名字里有空格" % rel(p) for p in files if re.search(r"\s", rel(p))]
     results.append(("文件名（不带空格）", errs, []))

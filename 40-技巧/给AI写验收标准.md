@@ -1,6 +1,6 @@
 ---
 name: write-acceptance-criteria-for-ai
-description: "AI 总说做完了其实没做完、验收标准写不好时看：五格公式、五问自检、四个方向找条目，起草后追问两句，按改动大小分档（未验证）"
+description: "五格公式、五问自检与按改动分档（未验证）"
 type: 技巧
 scene: [写代码, 写文档]
 status: 未验证

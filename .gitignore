@@ -1,3 +1,6 @@
 .claude/
 /AGENTS.md
 /CLAUDE.md
+/.codex/本机名字.txt
+/图示/.archify-delivery-*/specification.snapshot.json
+**/.backup/
