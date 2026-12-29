@@ -8,6 +8,7 @@
     加 --chrome 路径  浏览器不在默认位置时用
 
 查这些：编号不重复且递增、节点一个不少、卡片不重叠、不出画面、不被右下角工具栏盖住、主分支不撞色、标题都是一行、灰点点得开。
+左右展开又有「等你定」那一段的，再查：它之前的段都在右边，它和后面的都在左边。
 要先装 @markmap/cli、Chrome 和 Python 的 websocket-client。
 """
 import argparse
@@ -119,6 +120,18 @@ def number_problems(body):
     return out
 
 
+def wrong_side(text, body, cards):
+    """放错边的段。「等你定」之前是发生过的，该在右边；它和后面的该在左边。没有这一段或不是左右展开的，返回 None。"""
+    segs = [squash(plain(t)) for t in re.findall(r"^## (.+)$", body, re.M)]
+    wait_at = next((i for i, s in enumerate(segs) if "等你定" in s), None)
+    if wait_at is None or not re.search(r"^  layout: two-sided\s*$", text, re.M):
+        return None
+    x = {squash(c["s"]): c["x"] for c in cards}
+    root = x.get(squash(plain(re.search(r"^# (.+)$", body, re.M).group(1))), 0)
+    return ["%s 跑到了%s边" % (s, "右" if x[s] > root else "左")
+            for i, s in enumerate(segs) if s in x and (x[s] > root) != (i < wait_at)]
+
+
 def main():
     ap = argparse.ArgumentParser(description="检查 markmap 导图画出来的样子")
     ap.add_argument("source")
@@ -177,6 +190,10 @@ def main():
                 heads = {squash(plain(t)) for t in re.findall(r"^#{1,2} (.+)$", body, re.M)}
                 top = [c for c in n if squash(c["s"]) in heads]
                 ok(name + "：中心主题和主分支不撞色", len({c["c"] for c in top}) == len(heads), "%d 个" % len(heads))
+                side = wrong_side(text, body, n)
+                if side is not None:
+                    ok(name + "：发生过的在右边，等你定的和以后的在左边", not side,
+                       "；".join(side) + "。把最早做完的几项并起来，细节留在说明里" if side else "")
                 low = min(c["h"] for c in n)
                 tall = [c["s"] for c in n if c["h"] > 1.4 * low]
                 ok(name + "：标题都是一行", not tall, "；".join(tall[:3]))
